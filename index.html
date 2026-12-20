@@ -27,7 +27,8 @@ input,select,textarea{width:100%;background:var(--in);color:var(--t);border:1px 
 input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button{-webkit-appearance:none}
 table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--m);text-align:left;font-size:11px;text-transform:uppercase}td,th{padding:7px 6px;border-bottom:1px solid var(--ln);white-space:nowrap}
 dialog{background:var(--card);color:var(--t);border:1px solid var(--y);border-radius:12px;width:min(420px,92vw)}button.ic{background:none;border:1px solid var(--ln);color:var(--t);border-radius:8px;padding:6px 10px;cursor:pointer}
-.dbtn{width:100%;text-align:left;padding:12px;font-size:15px;background:var(--in)}
+.dbtn{display:none;width:100%;text-align:left;padding:12px;font-size:15px;background:var(--in)}
+body.cdp #d{display:none}body.cdp .dbtn{display:block}
 #cal{padding:14px}.chd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.chd b{font-size:15px}.chd button{width:44px;height:44px;font-size:18px}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cg span{font-size:11px;color:var(--m);padding:4px 0}
 .cg button{height:42px;border:1px solid transparent;border-radius:8px;background:none;color:var(--t);font-size:15px;cursor:pointer}.cg button.td{border-color:var(--y)}.cg button.sel{background:var(--y);color:#000;font-weight:800}
@@ -39,7 +40,7 @@ dialog{background:var(--card);color:var(--t);border:1px solid var(--y);border-ra
 <div class="kv"><small id="clock"></small><b id="sync" class="mut">Lokal</b></div><button class="ic" id="nv1" onclick="page(1)">▣ Dashboard</button><button class="ic" id="nv2" onclick="page(2)">☰ Log</button><button class="ic" onclick="$('#dlg').showModal()">⚙ Pengaturan</button><button class="ic" id="thm" onclick="toggleTheme()" title="Ganti tema"></button></div>
 <div id="pg1"><div class="main"><div class="card form"><h3>Racing Cockpit Input</h3>
 <div class="tabs"><button id="t1" class="on" onclick="tab(1)">FUEL FILL (BENSIN)</button><button id="t2" onclick="tab(2)">SERVICE RECORD</button></div>
-<label>Tanggal</label><button type="button" class="ic dbtn" onclick="openCal()">📅 <span id="dtxt"></span></button><input type="hidden" id="d"><label>Odometer (km)</label><input type="text" id="o" inputmode="numeric" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')"><div class="hint" id="prev"></div>
+<label>Tanggal</label><input type="datetime-local" id="d" onpointerdown="if(!man)this.value=nowL()" onclick="this.showPicker&&this.showPicker()" onkeydown="if(event.key!=='Tab')event.preventDefault()"><button type="button" class="ic dbtn" id="dbtn">📅 <span id="dtxt"></span></button><label>Odometer (km)</label><input type="text" id="o" inputmode="numeric" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')"><div class="hint" id="prev"></div>
 <div id="f1"><label>Bayar (Rp)</label><input type="number" id="p" inputmode="numeric"><div class="hint" id="lit"></div>
 <label>Diisi oleh</label><div class="who"><button id="w1" class="a on" onclick="who(0)"></button><button id="w2" class="b" onclick="who(1)"></button></div></div>
 <div id="f2" hidden><label>Item service</label><select id="it"></select><label>Biaya (Rp)</label><input type="number" id="c" inputmode="numeric"></div>
@@ -54,9 +55,6 @@ dialog{background:var(--card);color:var(--t);border:1px solid var(--y);border-ra
 <div id="pg2" hidden><div class="card"><h3>Log Telemetry Lengkap</h3>
 <div class="two" style="gap:8px;margin-bottom:10px"><select id="fm" onchange="render()"></select><select id="ft2" onchange="render()"><option value="all">Semua jenis</option><option value="fuel">Bensin</option><option value="svc">Service</option></select></div>
 <div class="hint" id="lsum"></div><div style="overflow-x:auto"><table id="lt"></table></div></div></div>
-<dialog id="cal"><div class="chd"><button type="button" class="ic" onclick="cm(-1)">◀</button><b id="cmt"></b><button type="button" class="ic" onclick="cm(1)">▶</button></div><div class="cg" id="cgr"></div>
-<div class="tm"><span class="mut">Jam</span><select id="ch2"></select><span>:</span><select id="cmn"></select></div>
-<div class="cb"><button type="button" onclick="calNow()">Hari ini</button><button type="button" onclick="$('#cal').close()">Batal</button><button type="button" class="pri" onclick="calOk()">Setel</button></div></dialog>
 <dialog id="dlg"><h3>Pengaturan</h3><label>Plat</label><input id="s_plate"><label>Motor</label><input id="s_bike"><label>Nama 1 / Nama 2</label><div class="who"><input id="s_u1"><input id="s_u2"></div>
 <label>Harga bensin (Rp/liter)</label><input type="number" id="s_price"><label>URL Google Apps Script (opsional, untuk sync Sheet)</label><input id="s_url" placeholder="https://script.google.com/macros/s/.../exec">
 <button class="go" onclick="saveCfg()">SIMPAN</button></dialog>
@@ -69,17 +67,4 @@ function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.s
 function toggleTheme(){setTheme(document.documentElement.dataset.theme=='dark'?'light':'dark')}
 let mode=1,by=0;const save=()=>{try{localStorage.setItem('mt2',JSON.stringify(S))}catch(e){}};
 const rows=()=>{const f=[...S.fuel].sort((a,b)=>a.odo-b.odo);return f.map((e,i)=>({...e,l:e.pay/(e.ppl||S.cfg.price),dist:i?e.odo-f[i-1].odo:0}))};
-const curOdo=()=>Math.max(0,...S.fuel.map(e=>e.odo),...S.svc.map(e=>e.odo));
-function svcStatus(){return ITEMS.map(([k,n,km,mo])=>{const h=S.svc.filter(x=>x.item==k).sort((a,b)=>b.odo-a.odo)[0];if(!h)return{n,k,s:'BELUM ADA DATA',t:'Belum ada riwayat'};
-const sisa=h.odo+km-curOdo();let days=null;if(mo){const dt=new Date(h.d);dt.setMonth(dt.getMonth()+mo);days=Math.round((dt-new Date())/864e5)}
-const s=(sisa<=0||days!==null&&days<=0)?'LEWAT':(sisa<=300||days!==null&&days<=14)?'SEGERA':'AMAN';return{n,k,s,t:'Sisa '+fmt(sisa)+' km'+(days!==null?' · '+days+' hr':'')}})}
-function render(){const c=S.cfg,R=rows(),v=R.filter(r=>r.dist>0),now=new Date();
-$('#plate').textContent='[ '+c.plate+' ]';$('#bike').textContent=c.bike;$('#odo').textContent=fmt(curOdo())+' KM';$('#tl').textContent=f1(R.reduce((a,r)=>a+r.l,0))+' L';
-$('#w1').textContent=c.u1;$('#w2').textContent=c.u2;$('#l1').textContent=c.u1;$('#l2').textContent=c.u2;clk();
-$('#prev').textContent=R.length?'Prev: '+fmt(R[R.length-1].odo)+' km':'';
-const sv=svcStatus(),bad=sv.some(x=>x.s=='LEWAT'),wr=sv.some(x=>x.s=='SEGERA');$('#st').textContent=bad?'LEWAT':wr?'SEGERA':'AMAN';$('#st').className=bad?'bad':wr?'warn':'ok';
-$('#sv').innerHTML=sv.map(x=>`<div class="it" onclick="pick('${x.k.replace(/'/g,"\\'")}')"><div><b>${x.n}</b><small>${x.t}</small></div><em class="${x.s=='AMAN'?'ok':x.s=='LEWAT'?'bad':x.s=='SEGERA'?'warn':'mut'}">${x.s=='BELUM ADA DATA'?'–':x.s}</em></div>`).join('');
-const D=v.reduce((a,r)=>a+r.dist,0),Lt=v.reduce((a,r)=>a+r.l,0),kl=Lt?D/Lt:0;
-$('#kl').textContent=kl?f1(kl):'–';$('#bk').textContent=D?'Rp '+fmt(v.reduce((a,r)=>a+r.pay,0)/D)+' / km':'–';
-$('#lab').textContent=!kl?'Butuh min. 2x isi bensin':kl>=40?'STATUS: SANGAT IRIT':kl>=30?'STATUS: NORMAL':'STATUS: BOROS';$('#lab').className=!kl?'mut':kl>=40?'ok':kl>=30?'warn':'bad';
-$('#g').style.background=`conic-gradient(var(--g) 0 ${Math.min(kl/60,1)*100}%,var(--tr) 0)`;
+const curOdo=()=>Math.max(0,...S.fuel.map(e=>e.
