@@ -27,13 +27,19 @@ input,select,textarea{width:100%;background:var(--in);color:var(--t);border:1px 
 input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button{-webkit-appearance:none}
 table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--m);text-align:left;font-size:11px;text-transform:uppercase}td,th{padding:7px 6px;border-bottom:1px solid var(--ln);white-space:nowrap}
 dialog{background:var(--card);color:var(--t);border:1px solid var(--y);border-radius:12px;width:min(420px,92vw)}button.ic{background:none;border:1px solid var(--ln);color:var(--t);border-radius:8px;padding:6px 10px;cursor:pointer}
+.dbtn{width:100%;text-align:left;padding:12px;font-size:15px;background:var(--in)}
+#cal{padding:14px}.chd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.chd b{font-size:15px}.chd button{width:44px;height:44px;font-size:18px}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cg span{font-size:11px;color:var(--m);padding:4px 0}
+.cg button{height:42px;border:1px solid transparent;border-radius:8px;background:none;color:var(--t);font-size:15px;cursor:pointer}.cg button.td{border-color:var(--y)}.cg button.sel{background:var(--y);color:#000;font-weight:800}
+.tm{display:flex;gap:8px;align-items:center;margin-top:12px}.tm select{flex:1;width:auto}
+.cb{display:flex;gap:8px;margin-top:12px}.cb button{flex:1;padding:12px;border-radius:8px;border:1px solid var(--ln);background:var(--in);color:var(--t);font-weight:700;cursor:pointer}.cb .pri{background:var(--gb);color:var(--gt);border-color:var(--g)}
 </style></head><body>
 <div class="top"><div class="logo">MOTORSPORT<br>TELEMETRY</div><div class="plate"><span id="plate"></span><small id="bike"></small></div>
 <div class="kv"><small>Status service</small><b id="st"></b></div><div class="kv"><small>Odometer</small><b id="odo"></b></div><div class="kv"><small>Total liter</small><b id="tl"></b></div>
 <div class="kv"><small id="clock"></small><b id="sync" class="mut">Lokal</b></div><button class="ic" id="nv1" onclick="page(1)">▣ Dashboard</button><button class="ic" id="nv2" onclick="page(2)">☰ Log</button><button class="ic" onclick="$('#dlg').showModal()">⚙ Pengaturan</button><button class="ic" id="thm" onclick="toggleTheme()" title="Ganti tema"></button></div>
 <div id="pg1"><div class="main"><div class="card form"><h3>Racing Cockpit Input</h3>
 <div class="tabs"><button id="t1" class="on" onclick="tab(1)">FUEL FILL (BENSIN)</button><button id="t2" onclick="tab(2)">SERVICE RECORD</button></div>
-<label>Tanggal</label><input type="datetime-local" id="d" onpointerdown="if(!man)this.value=nowL()" onclick="this.showPicker&&this.showPicker()" onkeydown="if(event.key!=='Tab')event.preventDefault()"><label>Odometer (km)</label><input type="text" id="o" inputmode="numeric" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')"><div class="hint" id="prev"></div>
+<label>Tanggal</label><button type="button" class="ic dbtn" onclick="openCal()">📅 <span id="dtxt"></span></button><input type="hidden" id="d"><label>Odometer (km)</label><input type="text" id="o" inputmode="numeric" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')"><div class="hint" id="prev"></div>
 <div id="f1"><label>Bayar (Rp)</label><input type="number" id="p" inputmode="numeric"><div class="hint" id="lit"></div>
 <label>Diisi oleh</label><div class="who"><button id="w1" class="a on" onclick="who(0)"></button><button id="w2" class="b" onclick="who(1)"></button></div></div>
 <div id="f2" hidden><label>Item service</label><select id="it"></select><label>Biaya (Rp)</label><input type="number" id="c" inputmode="numeric"></div>
@@ -48,6 +54,9 @@ dialog{background:var(--card);color:var(--t);border:1px solid var(--y);border-ra
 <div id="pg2" hidden><div class="card"><h3>Log Telemetry Lengkap</h3>
 <div class="two" style="gap:8px;margin-bottom:10px"><select id="fm" onchange="render()"></select><select id="ft2" onchange="render()"><option value="all">Semua jenis</option><option value="fuel">Bensin</option><option value="svc">Service</option></select></div>
 <div class="hint" id="lsum"></div><div style="overflow-x:auto"><table id="lt"></table></div></div></div>
+<dialog id="cal"><div class="chd"><button type="button" class="ic" onclick="cm(-1)">◀</button><b id="cmt"></b><button type="button" class="ic" onclick="cm(1)">▶</button></div><div class="cg" id="cgr"></div>
+<div class="tm"><span class="mut">Jam</span><select id="ch2"></select><span>:</span><select id="cmn"></select></div>
+<div class="cb"><button type="button" onclick="calNow()">Hari ini</button><button type="button" onclick="$('#cal').close()">Batal</button><button type="button" class="pri" onclick="calOk()">Setel</button></div></dialog>
 <dialog id="dlg"><h3>Pengaturan</h3><label>Plat</label><input id="s_plate"><label>Motor</label><input id="s_bike"><label>Nama 1 / Nama 2</label><div class="who"><input id="s_u1"><input id="s_u2"></div>
 <label>Harga bensin (Rp/liter)</label><input type="number" id="s_price"><label>URL Google Apps Script (opsional, untuk sync Sheet)</label><input id="s_url" placeholder="https://script.google.com/macros/s/.../exec">
 <button class="go" onclick="saveCfg()">SIMPAN</button></dialog>
@@ -74,41 +83,3 @@ const D=v.reduce((a,r)=>a+r.dist,0),Lt=v.reduce((a,r)=>a+r.l,0),kl=Lt?D/Lt:0;
 $('#kl').textContent=kl?f1(kl):'–';$('#bk').textContent=D?'Rp '+fmt(v.reduce((a,r)=>a+r.pay,0)/D)+' / km':'–';
 $('#lab').textContent=!kl?'Butuh min. 2x isi bensin':kl>=40?'STATUS: SANGAT IRIT':kl>=30?'STATUS: NORMAL':'STATUS: BOROS';$('#lab').className=!kl?'mut':kl>=40?'ok':kl>=30?'warn':'bad';
 $('#g').style.background=`conic-gradient(var(--g) 0 ${Math.min(kl/60,1)*100}%,var(--tr) 0)`;
-if(v.length>1){const last=v[v.length-1],pr=v.slice(0,-1),a=pr.reduce((s,r)=>s+r.dist,0)/pr.reduce((s,r)=>s+r.l,0),p=(last.dist/last.l/a-1)*100;$('#tr').textContent=(p>=0?'+':'')+f1(p)+'% '+(p>=0?'Lebih Irit':'Lebih Boros')}else $('#tr').textContent='–';
-const mk=(y,m)=>S.fuel.filter(e=>e.d.startsWith(y+'-'+String(m+1).padStart(2,'0')));
-const cur=mk(now.getFullYear(),now.getMonth()),sum=u=>cur.filter(e=>e.by==u).reduce((a,e)=>a+e.pay,0),cnt=u=>cur.filter(e=>e.by==u).length,tot=sum(c.u1)+sum(c.u2),p1=tot?sum(c.u1)/tot*100:0;
-$('#fbt').textContent='Fuel Breakdown ('+c.u1+' vs '+c.u2+') – '+now.toLocaleDateString('id-ID',{month:'long'});$('#ft').textContent='Rp '+fmt(tot);$('#fl').textContent=f1(cur.reduce((a,e)=>a+e.pay/(e.ppl||c.price),0))+' L · '+cur.length+'x isi';
-$('#dn').style.background=tot?`conic-gradient(var(--y) 0 ${p1}%,var(--r) 0)`:'var(--tr)';
-$('#fbars').innerHTML=[[c.u1,'var(--y)',p1],[c.u2,'var(--r)',tot?100-p1:0]].map(([u,col,p],i)=>`<b style="color:${col}">${u}: Rp ${fmt(sum(u))}</b> <span class="mut">(${cnt(u)}x · ${Math.round(p)}%)</span><div class="bar"><i style="width:${p}%;background:${col}"></i></div>`).join('');
-const al=[...S.fuel,...S.svc].map(e=>e.d).sort(),f0=new Date((al[0]||today())+'T00:00:00');let st=new Date(f0.getFullYear(),f0.getMonth(),1);if((now.getFullYear()-st.getFullYear())*12+now.getMonth()-st.getMonth()>11)st=new Date(now.getFullYear(),now.getMonth()-11,1);
-const ms=[...Array(12)].map((_,i)=>new Date(st.getFullYear(),st.getMonth()+i,1)).map((d,i)=>{const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),f=S.fuel.filter(e=>e.d.startsWith(k));return{n:d.toLocaleDateString('id-ID',{month:'short'})+(i==0||d.getMonth()==0?'<br>'+d.getFullYear():''),a:f.filter(e=>e.by==c.u1).reduce((s,e)=>s+e.pay,0),b:f.filter(e=>e.by==c.u2).reduce((s,e)=>s+e.pay,0),s:S.svc.filter(e=>e.d.startsWith(k)).reduce((s,e)=>s+(+e.cost||0),0)}});
-const mx=Math.max(1,...ms.map(m=>Math.max(m.a+m.b,m.s)));const h=x=>x/mx*115;
-$('#ch').innerHTML=ms.map(m=>`<div class="col"><div class="stk"><span><i style="height:${h(m.a)}px;background:var(--y)"></i><i style="height:${h(m.b)}px;background:var(--r)"></i></span><span><i style="height:${h(m.s)}px;background:var(--o)"></i></span></div>${m.n}</div>`).join('');
-const L=[...S.fuel.map(e=>({d:e.d,tm:e.t,t:`${fmt(e.odo)} km · Rp ${fmt(e.pay)} · ${f1(e.pay/(e.ppl||c.price))} L · ${e.by}`})),...S.svc.map(e=>({d:e.d,tm:e.t,t:`SERVICE · ${e.item}${e.note?' · '+e.note:''} · ${fmt(e.odo)} km · Rp ${fmt(e.cost||0)}`}))].sort((a,b)=>(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||''))).slice(0,1);
-$('#log').innerHTML=L.map(x=>`<div><b>${x.d} ${x.tm||''}</b><span>${x.t}</span></div>`).join('');
-const mo=[...new Set([...S.fuel,...S.svc].map(e=>e.d.slice(0,7)))].sort().reverse(),cv=$('#fm').value||'all';$('#fm').innerHTML='<option value="all">Semua bulan</option>'+mo.map(m=>`<option value="${m}">${m}</option>`).join('');$('#fm').value=mo.includes(cv)?cv:'all';
-const ft=$('#ft2').value,fm=$('#fm').value,esc=t=>String(t==null?'':t).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
-const A=[...S.fuel.map((e,i)=>({k:'fuel',i,e})),...S.svc.map((e,i)=>({k:'svc',i,e}))].filter(x=>(ft=='all'||ft==x.k)&&(fm=='all'||x.e.d.startsWith(fm))).sort((a,b)=>(b.e.d+(b.e.t||'')).localeCompare(a.e.d+(a.e.t||'')));
-$('#lt').innerHTML='<tr><th>Waktu</th><th>Jenis</th><th>Odo (km)</th><th>Rp</th><th>Detail</th><th></th></tr>'+A.map(({k,i,e})=>`<tr><td>${e.d} ${e.t||''}</td><td>${k=='fuel'?'Bensin':'Service'}</td><td>${fmt(e.odo)}</td><td>${fmt(k=='fuel'?e.pay:e.cost||0)}</td><td>${k=='fuel'?f1(e.pay/(e.ppl||c.price))+' L · '+esc(e.by):esc(e.item)}${e.note?' · '+esc(e.note):''}</td><td><button class="ic" style="padding:2px 8px" onclick="del('${k}',${i})">✕</button></td></tr>`).join('');
-$('#lsum').textContent=A.length+' entri · Bensin Rp '+fmt(A.filter(x=>x.k=='fuel').reduce((s,x)=>s+x.e.pay,0))+' · Service Rp '+fmt(A.filter(x=>x.k=='svc').reduce((s,x)=>s+(+x.e.cost||0),0))}
-const nowL=()=>{const n=new Date();return new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,16)};let man=false;
-function clk(){const n=new Date();$('#clock').textContent=n.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})+' • '+n.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':')}
-function del(k,i){const a=S[k],e=a[i];if(!e||!confirm('Hapus entri '+e.d+' '+(e.t||'')+' · '+fmt(e.odo)+' km?'))return;a.splice(i,1);send({type:'del',kind:k,d:e.d,odo:e.odo,pay:e.pay,item:e.item});save();render();$('#msg').textContent='Entri dihapus'}
-function page(n){$('#pg1').hidden=n!=1;$('#pg2').hidden=n!=2;$('#nv1').style.borderColor=n==1?'var(--y)':'';$('#nv2').style.borderColor=n==2?'var(--y)':'';history.replaceState(null,'',n==2?'#log':location.pathname);scrollTo(0,0)}
-function tab(n){mode=n;$('#t1').className=n==1?'on':'';$('#t2').className=n==2?'on':'';$('#f1').hidden=n!=1;$('#f2').hidden=n!=2;ck()}
-function ck(){const x=mode==2&&$('#it').value=='Service lain-lain';$('#nl').textContent=x?'Keterangan (wajib: beli / ganti apa)':'Catatan (opsional)';$('#n').placeholder=x?'Contoh: Ganti ban belakang IRC':''}
-function who(i){by=i;$('#w1').className='a'+(i?'':' on');$('#w2').className='b'+(i?' on':'')}
-function pick(k){tab(2);$('#it').value=k;ck();$('#o').focus()}
-async function send(o){if(!S.cfg.url)return;try{await fetch(S.cfg.url,{method:'POST',mode:'no-cors',body:JSON.stringify(o)});$('#sync').textContent='Terkirim ✓';$('#sync').className='ok'}catch(e){$('#sync').textContent='Gagal kirim';$('#sync').className='bad'}}
-function add(){const dv=$('#d').value,d=dv.slice(0,10),t=dv.slice(11,16),o=+$('#o').value,m=$('#msg');
-if(!d||!o){m.textContent='Isi tanggal & odometer dulu.';return}
-if(mode==1){const p=+$('#p').value;if(!p){m.textContent='Isi nominal bayar.';return}if(o<curOdo()&&!confirm('Odometer lebih kecil dari catatan terakhir ('+fmt(curOdo())+'). Lanjut?'))return;
-const e={d,t,odo:o,pay:p,by:by?S.cfg.u2:S.cfg.u1,ppl:0,note:$('#n').value};S.fuel.push(e);send({type:'fuel',...e})}
-else{if($('#it').value=='Service lain-lain'&&(!$('#n').value.trim()||!+$('#c').value)){m.textContent='Isi keterangan (beli/ganti apa) dan biaya.';return}const e={d,t,odo:o,item:$('#it').value,cost:+$('#c').value||0,note:$('#n').value};S.svc.push(e);send({type:'svc',...e})}
-man=false;$('#d').value=nowL();save();render();m.textContent='Tersimpan ✓';$('#o').value=$('#p').value=$('#c').value=$('#n').value='';$('#lit').textContent=''}
-$('#p').oninput=()=>{$('#lit').textContent=$('#p').value?'= '+f1($('#p').value/S.cfg.price).replace('.',',')+' L @ Rp '+fmt(S.cfg.price)+'/L':''};
-function saveCfg(){const c=S.cfg;c.plate=$('#s_plate').value;c.bike=$('#s_bike').value;c.u1=$('#s_u1').value||'Suami';c.u2=$('#s_u2').value||'Istri';c.price=+$('#s_price').value||10000;c.url=$('#s_url').value.trim();save();$('#dlg').close();render();pull()}
-async function pull(){if(!S.cfg.url)return;try{const j=await(await fetch(S.cfg.url)).json();S.fuel=j.fuel;S.svc=j.svc;save();render();$('#sync').textContent='Synced ✓';$('#sync').className='ok'}catch(e){$('#sync').textContent='Offline';$('#sync').className='warn'}}
-$('#it').innerHTML=ITEMS.map(i=>`<option value="${i[0]}">${i[1]}</option>`).join('')+'<option value="Service lain-lain">Service lain-lain (ban, aki, aksesoris, dll)</option>';$('#it').onchange=ck;$('#d').value=nowL();$('#d').onchange=()=>man=true;setInterval(()=>{if(!man)$('#d').value=nowL();clk()},15000);
-['plate','bike','u1','u2','price','url'].forEach(k=>$('#s_'+k).value=S.cfg[k]);setTheme(document.documentElement.dataset.theme||'light');render();if(location.hash=='#log')page(2);else page(1);pull();
-</script></body></html>
