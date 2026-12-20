@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Motorsport Telemetry</title>
+<style>
+:root{--bg:#0a0c10;--card:#12151c;--ln:#2a2f3a;--y:#ffc400;--r:#ff3b3b;--o:#ff8a1f;--g:#2ee67a;--t:#e8eaf0;--m:#8b92a3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px system-ui,Segoe UI,Roboto,sans-serif;padding:12px}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.logo{font-weight:900;color:var(--y);letter-spacing:1px;line-height:1.1}.plate{border:2px solid var(--y);border-radius:8px;padding:4px 14px;text-align:center;font-size:20px;font-weight:800}.plate small{display:block;font-size:11px;color:var(--m);font-weight:400}
+.kv small{display:block;color:var(--m);font-size:11px;text-transform:uppercase}.kv b{font-size:17px}
+.main{display:grid;grid-template-columns:340px 1fr;gap:12px}@media(max-width:900px){.main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px}.card h3{margin:0 0 10px;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.form{border-color:var(--y)}label{display:block;font-size:11px;color:var(--m);margin:10px 0 4px;text-transform:uppercase}
+input,select,textarea{width:100%;background:#0b0e14;color:var(--t);border:1px solid var(--ln);border-radius:8px;padding:10px;font:inherit}
+.tabs,.who{display:flex;gap:6px}.tabs button,.who button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--ln);background:#0b0e14;color:var(--m);font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--y);color:#000}.who button.on.a{background:var(--y);color:#000}.who button.on.b{background:var(--r);color:#fff}
+.go{width:100%;margin-top:14px;padding:13px;border:1px solid var(--g);background:#0f3a22;color:#fff;font-weight:800;border-radius:8px;cursor:pointer;letter-spacing:1px}
+.hint{color:var(--y);font-size:12px;margin-top:4px}.right{display:grid;gap:12px}
+.tele{display:flex;flex-wrap:wrap;gap:24px;align-items:center}.gauge{width:84px;height:84px;border-radius:50%;display:grid;place-items:center}.gauge i{width:62px;height:62px;border-radius:50%;background:var(--card)}
+.big{font-size:30px;font-weight:800}.ok{color:var(--g)}.warn{color:var(--o)}.bad{color:var(--r)}.mut{color:var(--m)}
+.fb{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.donut{width:130px;height:130px;border-radius:50%;display:grid;place-items:center}.donut div{width:98px;height:98px;border-radius:50%;background:var(--card);text-align:center;padding-top:30px;font-size:12px;color:var(--m)}.donut b{display:block;color:var(--t);font-size:15px}
+.bars{flex:1;min-width:220px}.bar{height:10px;border-radius:6px;background:#0b0e14;margin:4px 0 12px;overflow:hidden}.bar i{display:block;height:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+.chart{display:flex;gap:4px;align-items:flex-end;height:165px;padding-top:8px}.col{flex:1;text-align:center;font-size:11px;color:var(--m)}.stk{display:flex;gap:3px;align-items:flex-end;height:120px;justify-content:center}.stk>span{width:40%;display:flex;flex-direction:column-reverse}.stk>span i{display:block}
+.sv{display:grid;grid-template-columns:1fr 1fr;gap:8px}.it{background:#0b0e14;border:1px solid var(--ln);border-radius:8px;padding:9px;cursor:pointer;display:flex;justify-content:space-between;gap:6px}.it b{font-size:12px;display:block}.it small{color:var(--m)}.it em{font-style:normal;font-weight:800;font-size:11px;text-align:right}
+.log div{padding:6px 0;border-bottom:1px solid var(--ln);display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button{-webkit-appearance:none}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--m);text-align:left;font-size:11px;text-transform:uppercase}td,th{padding:7px 6px;border-bottom:1px solid var(--ln);white-space:nowrap}
+dialog{background:var(--card);color:var(--t);border:1px solid var(--y);border-radius:12px;width:min(420px,92vw)}button.ic{background:none;border:1px solid var(--ln);color:var(--t);border-radius:8px;padding:6px 10px;cursor:pointer}
+</style></head><body>
+<div class="top"><div class="logo">MOTORSPORT<br>TELEMETRY</div><div class="plate"><span id="plate"></span><small id="bike"></small></div>
+<div class="kv"><small>Status service</small><b id="st"></b></div><div class="kv"><small>Odometer</small><b id="odo"></b></div><div class="kv"><small>Total liter</small><b id="tl"></b></div>
+<div class="kv"><small id="clock"></small><b id="sync" class="mut">Lokal</b></div><button class="ic" id="nv1" onclick="page(1)">▣ Dashboard</button><button class="ic" id="nv2" onclick="page(2)">☰ Log</button><button class="ic" onclick="$('#dlg').showModal()">⚙ Pengaturan</button></div>
+<div id="pg1"><div class="main"><div class="card form"><h3>Racing Cockpit Input</h3>
+<div class="tabs"><button id="t1" class="on" onclick="tab(1)">FUEL FILL (BENSIN)</button><button id="t2" onclick="tab(2)">SERVICE RECORD</button></div>
+<label>Tanggal</label><input type="datetime-local" id="d" onpointerdown="if(!man)this.value=nowL()" onclick="this.showPicker&&this.showPicker()" onkeydown="if(event.key!=='Tab')event.preventDefault()"><label>Odometer (km)</label><input type="text" id="o" inputmode="numeric" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')"><div class="hint" id="prev"></div>
+<div id="f1"><label>Bayar (Rp)</label><input type="number" id="p" inputmode="numeric"><div class="hint" id="lit"></div>
+<label>Diisi oleh</label><div class="who"><button id="w1" class="a on" onclick="who(0)"></button><button id="w2" class="b" onclick="who(1)"></button></div></div>
+<div id="f2" hidden><label>Item service</label><select id="it"></select><label>Biaya (Rp)</label><input type="number" id="c" inputmode="numeric"></div>
+<label id="nl">Catatan (opsional)</label><textarea id="n" rows="2"></textarea><button class="go" onclick="add()">LAUNCH &amp; SAVE »</button><div class="hint" id="msg"></div></div>
+<div class="right"><div class="card"><h3>Telemetry Konsumsi</h3><div class="tele"><div class="gauge" id="g"><i></i></div><div><div class="big"><span id="kl">–</span> km/L</div><div id="lab" class="ok"></div></div>
+<div><small class="mut">Tren</small><br><b id="tr">–</b></div><div><small class="mut">Biaya</small><br><b id="bk">–</b></div></div></div>
+<div class="card"><h3 id="fbt"></h3><div class="fb"><div class="donut" id="dn"><div>Total Bensin<b id="ft"></b><span id="fl"></span></div></div><div class="bars" id="fbars"></div></div></div>
+<div class="two"><div class="card"><h3>Telemetry Bulanan (mulai isi pertama, 12 bln)</h3><div class="chart" id="ch"></div><div class="mut" style="font-size:11px;margin-top:6px"><span style="color:var(--y)">■</span> <span id="l1"></span> <span style="color:var(--r)">■</span> <span id="l2"></span> <span style="color:var(--o)">■</span> Service</div></div>
+<div class="card"><h3>Service Telemetry (8 item)</h3><div class="sv" id="sv"></div></div></div>
+<div class="card"><h3>Live Telemetry Log</h3><div class="log" id="log"></div><button class="ic" style="margin-top:8px" onclick="page(2)">Lihat semua log »</button></div></div></div>
+</div>
+<div id="pg2" hidden><div class="card"><h3>Log Telemetry Lengkap</h3>
+<div class="two" style="gap:8px;margin-bottom:10px"><select id="fm" onchange="render()"></select><select id="ft2" onchange="render()"><option value="all">Semua jenis</option><option value="fuel">Bensin</option><option value="svc">Service</option></select></div>
+<div class="hint" id="lsum"></div><div style="overflow-x:auto"><table id="lt"></table></div></div></div>
+<dialog id="dlg"><h3>Pengaturan</h3><label>Plat</label><input id="s_plate"><label>Motor</label><input id="s_bike"><label>Nama 1 / Nama 2</label><div class="who"><input id="s_u1"><input id="s_u2"></div>
+<label>Harga bensin (Rp/liter)</label><input type="number" id="s_price"><label>URL Google Apps Script (opsional, untuk sync Sheet)</label><input id="s_url" placeholder="https://script.google.com/macros/s/.../exec">
+<button class="go" onclick="saveCfg()">SIMPAN</button></dialog>
+<script>
+const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('id-ID'),f1=n=>n.toFixed(1).replace('.',','),today=()=>new Date().toISOString().slice(0,10);
+const ITEMS=[["Ganti oli mesin","Ganti Oli Mesin",3000,4],["Ganti oli gardan","Ganti Oli Gardan",8000,12],["Service CVT (bersih + cek roller/V-belt)","Service CVT",8000,12],["Ganti V-belt & roller CVT","Ganti V-Belt",24000,0],["Ganti busi","Ganti Busi",8000,0],["Ganti filter udara","Filter Udara",16000,0],["Ganti kampas rem depan","Kampas Rem Depan",20000,0],["Ganti kampas rem belakang","Kampas Rem Belakang",16000,0]];
+let S;try{S=JSON.parse(localStorage.getItem('mt2'))}catch(e){}
+S=S||{cfg:{price:10000,plate:'D 3979 UFG',bike:'NMAX 155',u1:'Suami',u2:'Istri',url:''},fuel:[{d:'2026-12-18',odo:42600,pay:63200,by:'Suami',ppl:0}],svc:[]};
+let mode=1,by=0;const save=()=>{try{localStorage.setItem('mt2',JSON.stringify(S))}catch(e){}};
+const rows=()=>{const f=[...S.fuel].sort((a,b)=>a.odo-b.odo);return f.map((e,i)=>({...e,l:e.pay/(e.ppl||S.cfg.price),dist:i?e.odo-f[i-1].odo:0}))};
+const curOdo=()=>Math.max(0,...S.fuel.map(e=>e.odo),...S.svc.map(e=>e.odo));
+function svcStatus(){return ITEMS.map(([k,n,km,mo])=>{const h=S.svc.filter(x=>x.item==k).sort((a,b)=>b.odo-a.odo)[0];if(!h)return{n,k,s:'BELUM ADA DATA',t:'Belum ada riwayat'};
+const sisa=h.odo+km-curOdo();let days=null;if(mo){const dt=new Date(h.d);dt.setMonth(dt.getMonth()+mo);days=Math.round((dt-new Date())/864e5)}
+const s=(sisa<=0||days!==null&&days<=0)?'LEWAT':(sisa<=300||days!==null&&days<=14)?'SEGERA':'AMAN';return{n,k,s,t:'Sisa '+fmt(sisa)+' km'+(days!==null?' · '+days+' hr':'')}})}
+function render(){const c=S.cfg,R=rows(),v=R.filter(r=>r.dist>0),now=new Date();
+$('#plate').textContent='[ '+c.plate+' ]';$('#bike').textContent=c.bike;$('#odo').textContent=fmt(curOdo())+' KM';$('#tl').textContent=f1(R.reduce((a,r)=>a+r.l,0))+' L';
+$('#w1').textContent=c.u1;$('#w2').textContent=c.u2;$('#l1').textContent=c.u1;$('#l2').textContent=c.u2;clk();
+$('#prev').textContent=R.length?'Prev: '+fmt(R[R.length-1].odo)+' km':'';
+const sv=svcStatus(),bad=sv.some(x=>x.s=='LEWAT'),wr=sv.some(x=>x.s=='SEGERA');$('#st').textContent=bad?'LEWAT':wr?'SEGERA':'AMAN';$('#st').className=bad?'bad':wr?'warn':'ok';
+$('#sv').innerHTML=sv.map(x=>`<div class="it" onclick="pick('${x.k.replace(/'/g,"\\'")}')"><div><b>${x.n}</b><small>${x.t}</small></div><em class="${x.s=='AMAN'?'ok':x.s=='LEWAT'?'bad':x.s=='SEGERA'?'warn':'mut'}">${x.s=='BELUM ADA DATA'?'–':x.s}</em></div>`).join('');
+const D=v.reduce((a,r)=>a+r.dist,0),Lt=v.reduce((a,r)=>a+r.l,0),kl=Lt?D/Lt:0;
+$('#kl').textContent=kl?f1(kl):'–';$('#bk').textContent=D?'Rp '+fmt(v.reduce((a,r)=>a+r.pay,0)/D)+' / km':'–';
+$('#lab').textContent=!kl?'Butuh min. 2x isi bensin':kl>=40?'STATUS: SANGAT IRIT':kl>=30?'STATUS: NORMAL':'STATUS: BOROS';$('#lab').className=!kl?'mut':kl>=40?'ok':kl>=30?'warn':'bad';
+$('#g').style.background=`conic-gradient(var(--g) 0 ${Math.min(kl/60,1)*100}%,#222 0)`;
+if(v.length>1){const last=v[v.length-1],pr=v.slice(0,-1),a=pr.reduce((s,r)=>s+r.dist,0)/pr.reduce((s,r)=>s+r.l,0),p=(last.dist/last.l/a-1)*100;$('#tr').textContent=(p>=0?'+':'')+f1(p)+'% '+(p>=0?'Lebih Irit':'Lebih Boros')}else $('#tr').textContent='–';
+const mk=(y,m)=>S.fuel.filter(e=>e.d.startsWith(y+'-'+String(m+1).padStart(2,'0')));
+const cur=mk(now.getFullYear(),now.getMonth()),sum=u=>cur.filter(e=>e.by==u).reduce((a,e)=>a+e.pay,0),cnt=u=>cur.filter(e=>e.by==u).length,tot=sum(c.u1)+sum(c.u2),p1=tot?sum(c.u1)/tot*100:0;
+$('#fbt').textContent='Fuel Breakdown ('+c.u1+' vs '+c.u2+') – '+now.toLocaleDateString('id-ID',{month:'long'});$('#ft').textContent='Rp '+fmt(tot);$('#fl').textContent=f1(cur.reduce((a,e)=>a+e.pay/(e.ppl||c.price),0))+' L · '+cur.length+'x isi';
+$('#dn').style.background=tot?`conic-gradient(var(--y) 0 ${p1}%,var(--r) 0)`:'#222';
+$('#fbars').innerHTML=[[c.u1,'var(--y)',p1],[c.u2,'var(--r)',tot?100-p1:0]].map(([u,col,p],i)=>`<b style="color:${col}">${u}: Rp ${fmt(sum(u))}</b> <span class="mut">(${cnt(u)}x · ${Math.round(p)}%)</span><div class="bar"><i style="width:${p}%;background:${col}"></i></div>`).join('');
+const al=[...S.fuel,...S.svc].map(e=>e.d).sort(),f0=new Date((al[0]||today())+'T00:00:00');let st=new Date(f0.getFullYear(),f0.getMonth(),1);if((now.getFullYear()-st.getFullYear())*12+now.getMonth()-st.getMonth()>11)st=new Date(now.getFullYear(),now.getMonth()-11,1);
+const ms=[...Array(12)].map((_,i)=>new Date(st.getFullYear(),st.getMonth()+i,1)).map((d,i)=>{const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),f=S.fuel.filter(e=>e.d.startsWith(k));return{n:d.toLocaleDateString('id-ID',{month:'short'})+(i==0||d.getMonth()==0?'<br>'+d.getFullYear():''),a:f.filter(e=>e.by==c.u1).reduce((s,e)=>s+e.pay,0),b:f.filter(e=>e.by==c.u2).reduce((s,e)=>s+e.pay,0),s:S.svc.filter(e=>e.d.startsWith(k)).reduce((s,e)=>s+(+e.cost||0),0)}});
+const mx=Math.max(1,...ms.map(m=>Math.max(m.a+m.b,m.s)));const h=x=>x/mx*115;
+$('#ch').innerHTML=ms.map(m=>`<div class="col"><div class="stk"><span><i style="height:${h(m.a)}px;background:var(--y)"></i><i style="height:${h(m.b)}px;background:var(--r)"></i></span><span><i style="height:${h(m.s)}px;background:var(--o)"></i></span></div>${m.n}</div>`).join('');
+const L=[...S.fuel.map(e=>({d:e.d,tm:e.t,t:`${fmt(e.odo)} km · Rp ${fmt(e.pay)} · ${f1(e.pay/(e.ppl||c.price))} L · ${e.by}`})),...S.svc.map(e=>({d:e.d,tm:e.t,t:`SERVICE · ${e.item}${e.note?' · '+e.note:''} · ${fmt(e.odo)} km · Rp ${fmt(e.cost||0)}`}))].sort((a,b)=>(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||''))).slice(0,1);
+$('#log').innerHTML=L.map(x=>`<div><b>${x.d} ${x.tm||''}</b><span>${x.t}</span></div>`).join('');
+const mo=[...new Set([...S.fuel,...S.svc].map(e=>e.d.slice(0,7)))].sort().reverse(),cv=$('#fm').value||'all';$('#fm').innerHTML='<option value="all">Semua bulan</option>'+mo.map(m=>`<option value="${m}">${m}</option>`).join('');$('#fm').value=mo.includes(cv)?cv:'all';
+const ft=$('#ft2').value,fm=$('#fm').value,esc=t=>String(t==null?'':t).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+const A=[...S.fuel.map((e,i)=>({k:'fuel',i,e})),...S.svc.map((e,i)=>({k:'svc',i,e}))].filter(x=>(ft=='all'||ft==x.k)&&(fm=='all'||x.e.d.startsWith(fm))).sort((a,b)=>(b.e.d+(b.e.t||'')).localeCompare(a.e.d+(a.e.t||'')));
+$('#lt').innerHTML='<tr><th>Waktu</th><th>Jenis</th><th>Odo (km)</th><th>Rp</th><th>Detail</th><th></th></tr>'+A.map(({k,i,e})=>`<tr><td>${e.d} ${e.t||''}</td><td>${k=='fuel'?'Bensin':'Service'}</td><td>${fmt(e.odo)}</td><td>${fmt(k=='fuel'?e.pay:e.cost||0)}</td><td>${k=='fuel'?f1(e.pay/(e.ppl||c.price))+' L · '+esc(e.by):esc(e.item)}${e.note?' · '+esc(e.note):''}</td><td><button class="ic" style="padding:2px 8px" onclick="del('${k}',${i})">✕</button></td></tr>`).join('');
+$('#lsum').textContent=A.length+' entri · Bensin Rp '+fmt(A.filter(x=>x.k=='fuel').reduce((s,x)=>s+x.e.pay,0))+' · Service Rp '+fmt(A.filter(x=>x.k=='svc').reduce((s,x)=>s+(+x.e.cost||0),0))}
+const nowL=()=>{const n=new Date();return new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,16)};let man=false;
+function clk(){const n=new Date();$('#clock').textContent=n.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})+' • '+n.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':')}
+function del(k,i){const a=S[k],e=a[i];if(!e||!confirm('Hapus entri '+e.d+' '+(e.t||'')+' · '+fmt(e.odo)+' km?'))return;a.splice(i,1);send({type:'del',kind:k,d:e.d,odo:e.odo,pay:e.pay,item:e.item});save();render();$('#msg').textContent='Entri dihapus'}
+function page(n){$('#pg1').hidden=n!=1;$('#pg2').hidden=n!=2;$('#nv1').style.borderColor=n==1?'var(--y)':'';$('#nv2').style.borderColor=n==2?'var(--y)':'';history.replaceState(null,'',n==2?'#log':location.pathname);scrollTo(0,0)}
+function tab(n){mode=n;$('#t1').className=n==1?'on':'';$('#t2').className=n==2?'on':'';$('#f1').hidden=n!=1;$('#f2').hidden=n!=2;ck()}
+function ck(){const x=mode==2&&$('#it').value=='Service lain-lain';$('#nl').textContent=x?'Keterangan (wajib: beli / ganti apa)':'Catatan (opsional)';$('#n').placeholder=x?'Contoh: Ganti ban belakang IRC':''}
+function who(i){by=i;$('#w1').className='a'+(i?'':' on');$('#w2').className='b'+(i?' on':'')}
+function pick(k){tab(2);$('#it').value=k;ck();$('#o').focus()}
+async function send(o){if(!S.cfg.url)return;try{await fetch(S.cfg.url,{method:'POST',mode:'no-cors',body:JSON.stringify(o)});$('#sync').textContent='Terkirim ✓';$('#sync').className='ok'}catch(e){$('#sync').textContent='Gagal kirim';$('#sync').className='bad'}}
+function add(){const dv=$('#d').value,d=dv.slice(0,10),t=dv.slice(11,16),o=+$('#o').value,m=$('#msg');
+if(!d||!o){m.textContent='Isi tanggal & odometer dulu.';return}
+if(mode==1){const p=+$('#p').value;if(!p){m.textContent='Isi nominal bayar.';return}if(o<curOdo()&&!confirm('Odometer lebih kecil dari catatan terakhir ('+fmt(curOdo())+'). Lanjut?'))return;
+const e={d,t,odo:o,pay:p,by:by?S.cfg.u2:S.cfg.u1,ppl:0,note:$('#n').value};S.fuel.push(e);send({type:'fuel',...e})}
+else{if($('#it').value=='Service lain-lain'&&(!$('#n').value.trim()||!+$('#c').value)){m.textContent='Isi keterangan (beli/ganti apa) dan biaya.';return}const e={d,t,odo:o,item:$('#it').value,cost:+$('#c').value||0,note:$('#n').value};S.svc.push(e);send({type:'svc',...e})}
+man=false;$('#d').value=nowL();save();render();m.textContent='Tersimpan ✓';$('#o').value=$('#p').value=$('#c').value=$('#n').value='';$('#lit').textContent=''}
+$('#p').oninput=()=>{$('#lit').textContent=$('#p').value?'= '+f1($('#p').value/S.cfg.price).replace('.',',')+' L @ Rp '+fmt(S.cfg.price)+'/L':''};
+function saveCfg(){const c=S.cfg;c.plate=$('#s_plate').value;c.bike=$('#s_bike').value;c.u1=$('#s_u1').value||'Suami';c.u2=$('#s_u2').value||'Istri';c.price=+$('#s_price').value||10000;c.url=$('#s_url').value.trim();save();$('#dlg').close();render();pull()}
+async function pull(){if(!S.cfg.url)return;try{const j=await(await fetch(S.cfg.url)).json();S.fuel=j.fuel;S.svc=j.svc;save();render();$('#sync').textContent='Synced ✓';$('#sync').className='ok'}catch(e){$('#sync').textContent='Offline';$('#sync').className='warn'}}
+$('#it').innerHTML=ITEMS.map(i=>`<option value="${i[0]}">${i[1]}</option>`).join('')+'<option value="Service lain-lain">Service lain-lain (ban, aki, aksesoris, dll)</option>';$('#it').onchange=ck;$('#d').value=nowL();$('#d').onchange=()=>man=true;setInterval(()=>{if(!man)$('#d').value=nowL();clk()},15000);
+['plate','bike','u1','u2','price','url'].forEach(k=>$('#s_'+k).value=S.cfg[k]);render();if(location.hash=='#log')page(2);else page(1);pull();
+</script></body></html>
